@@ -5,7 +5,8 @@ class EdgeRow(BaseModel):
     from_term: str
     to_term: str
     weight: float
-    effect: int
+    effect: int          # 1 supportive | -1 detracting | 0 unclassified
+    directed: bool = False  # False = undirected pair, stored in fingerprint-sorted order
 
 
 class TermRow(BaseModel):
@@ -24,3 +25,5 @@ class ValidateResponse(BaseModel):
     n_edges: int
     n_positive: int
     n_negative: int
+    n_unclassified: int = 0
+    directed: bool = False

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildProvenanceJson, buildTermsCsv, buildEdgesCsv } from '../lib/export'
+import { buildProvenanceJson, buildTermsCsv, buildEdgesCsv, buildBeeJson } from '../lib/export'
 import type { AppState } from '../lib/types'
 
 const mockState: AppState = {
@@ -81,5 +81,20 @@ describe('buildEdgesCsv', () => {
     expect(b.sim_score).toBe(0.8)
     // No AI run => explicit null, not a missing key.
     expect(JSON.parse(buildProvenanceJson(mockState)).bundles[0].ai_run).toBeNull()
+  })
+})
+
+describe('buildBeeJson', () => {
+  it('omits effect on unclassified edges so a re-import keeps them unclassified', () => {
+    const state: AppState = {
+      ...mockState,
+      recodedEdges: [
+        { from_term: 'community', to_term: 'trust', weight: 1, effect: -1, composite_id: 'C01' },
+        { from_term: 'care', to_term: 'trust', weight: 1, effect: 0, composite_id: 'C01' },
+      ],
+    }
+    const doc = JSON.parse(buildBeeJson(state))
+    expect(doc.edges[0].effect).toBe(-1)
+    expect('effect' in doc.edges[1]).toBe(false)
   })
 })

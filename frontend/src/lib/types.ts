@@ -21,8 +21,12 @@ export interface EdgeRow {
   from_term: string
   to_term: string
   weight: number
-  effect: 1 | -1
+  // 1 supportive | -1 detracting | 0 unclassified (no polarity label — not counted as support)
+  effect: 1 | -1 | 0
   composite_id: string
+  // false = undirected pair, stored in a fixed sorted order so groups line up.
+  // Absent on edges from older sessions, which are left exactly as they were.
+  directed?: boolean
 }
 
 export interface TermRow {
@@ -37,6 +41,8 @@ export interface ParsedUpload {
   n_edges: number
   n_positive: number
   n_negative: number
+  n_unclassified?: number
+  directed?: boolean
 }
 
 export interface Contributor {

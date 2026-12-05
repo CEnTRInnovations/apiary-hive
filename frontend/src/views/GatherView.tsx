@@ -60,6 +60,8 @@ export function GatherView({ state, dispatch }: GatherViewProps) {
           n_edges: result.n_edges,
           n_positive: result.n_positive,
           n_negative: result.n_negative,
+          n_unclassified: result.n_unclassified ?? 0,
+          directed: result.directed ?? false,
         },
       })
       setSlotStates((prev) => ({ ...prev, [contributorId]: 'done' }))
@@ -144,6 +146,8 @@ export function GatherView({ state, dispatch }: GatherViewProps) {
           n_edges: result.n_edges,
           n_positive: result.n_positive,
           n_negative: result.n_negative,
+          n_unclassified: result.n_unclassified ?? 0,
+          directed: result.directed ?? false,
         },
       }))
 
@@ -437,6 +441,8 @@ export function GatherView({ state, dispatch }: GatherViewProps) {
                     <td className="px-3 py-2 tabular-nums">{c.data!.n_edges}</td>
                     <td className="px-3 py-2 text-canon-muted tabular-nums">
                       {c.data!.n_positive}+ / {c.data!.n_negative}−
+                      {(c.data!.n_unclassified ?? 0) > 0 && ` · ${c.data!.n_unclassified} unlabeled`}
+                      {c.data!.directed && ' · directed'}
                     </td>
                   </tr>
                 ))}

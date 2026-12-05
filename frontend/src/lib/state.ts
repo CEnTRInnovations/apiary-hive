@@ -310,11 +310,15 @@ function reducer(state: AppState, action: AppAction): AppState {
         // recodedEdges — "removed" from canonicalTerms but still wired into every
         // exported edge list (.bee, .hive provenance, CSV). Drop them before remapping.
         .filter((e) => !rejectedTerms.has(e.from_term) && !rejectedTerms.has(e.to_term))
-        .map((e) => ({
-          ...e,
-          from_term: remap[e.from_term] ?? e.from_term,
-          to_term: remap[e.to_term] ?? e.to_term,
-        }))
+        .map((e) => {
+          const from_term = remap[e.from_term] ?? e.from_term
+          const to_term = remap[e.to_term] ?? e.to_term
+          // Renaming can flip an undirected pair's sorted order; restore it so the same
+          // pair from different groups still lines up after consolidation.
+          return e.directed === false && from_term > to_term
+            ? { ...e, from_term: to_term, to_term: from_term }
+            : { ...e, from_term, to_term }
+        })
         .filter((e) => e.from_term !== e.to_term)
       return { ...state, canonicalTerms, recodedEdges, stage: 'export' }
     }
