@@ -5,7 +5,8 @@ class EdgeInput(BaseModel):
     from_term: str
     to_term: str
     weight: float = 1.0
-    effect: int = 1
+    effect: int = 0      # 1 | -1 | 0 (unclassified)
+    directed: bool = False
     composite_id: str = ""
 
 

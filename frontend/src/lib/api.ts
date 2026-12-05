@@ -42,12 +42,13 @@ export async function validateFile(
   // Remap snake_case edge fields from backend
   return {
     ...data,
-    edges: data.edges.map((e: { from_term: string; to_term: string; weight: number; effect: number; composite_id?: string }) => ({
+    edges: data.edges.map((e: { from_term: string; to_term: string; weight: number; effect: number; composite_id?: string; directed?: boolean }) => ({
       from_term: e.from_term,
       to_term: e.to_term,
       weight: e.weight,
-      effect: e.effect as 1 | -1,
+      effect: e.effect as 1 | -1 | 0,
       composite_id: e.composite_id ?? '',
+      directed: e.directed ?? false,
     })),
   }
 }

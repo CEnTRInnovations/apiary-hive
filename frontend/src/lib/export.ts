@@ -13,6 +13,8 @@ export function buildProvenanceJson(state: AppState): string {
       n_edges: c.data?.n_edges ?? 0,
       n_positive: c.data?.n_positive ?? 0,
       n_negative: c.data?.n_negative ?? 0,
+      n_unclassified: c.data?.n_unclassified ?? 0,
+      directed: c.data?.directed ?? false,
     })),
     bundle_run: {
       sem_thresh: state.semThresh,
@@ -57,11 +59,13 @@ export function buildBeeJson(state: AppState): string {
       id: state.project.name ? state.project.name.toLowerCase().replace(/\s+/g, '-') : 'apiary-hive',
       label: state.project.name || 'Apiary Hive',
     },
+    // An unclassified edge (effect 0) is written with no `effect`, which the spec reads
+    // as "not characterized" — so a re-import doesn't turn it into a label.
     edges: state.recodedEdges.map((e) => ({
       from: e.from_term,
       to: e.to_term,
       weight: e.weight,
-      effect: e.effect,
+      ...(e.effect !== 0 && { effect: e.effect }),
     })),
   }
   return JSON.stringify(doc, null, 2)

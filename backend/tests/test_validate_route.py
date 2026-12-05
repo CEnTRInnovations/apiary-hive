@@ -44,6 +44,7 @@ async def test_validate_bee():
     assert body["contributor_id"] == ""
     assert body["n_negative"] == 1
     assert body["n_positive"] == 1
+    assert body["n_unclassified"] == 0
 
 
 @pytest.mark.asyncio
@@ -93,3 +94,20 @@ async def test_validate_schema_mismatch_returns_422():
             files={"file": ("bad.csv", io.BytesIO(csv_content), "text/csv")},
         )
     assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_validate_apiary_csv_polarity_and_direction():
+    # Exactly what Apiary's Export csv writes with polarity + direction on.
+    csv_content = b"from,to,polarity,direction\ntrust,care,-1,1\ncare,power,,1\n"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post(
+            "/api/validate",
+            files={"file": ("group_a.csv", io.BytesIO(csv_content), "text/csv")},
+        )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert (body["n_positive"], body["n_negative"], body["n_unclassified"]) == (0, 1, 1)
+    assert body["directed"] is True
+    assert body["edges"][0]["from_term"] == "trust"
+    assert body["edges"][0]["directed"] is True

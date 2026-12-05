@@ -16,6 +16,7 @@ def _build_response(
     contributor_id: str,
     status: str,
     message: str,
+    directed: bool = False,
 ) -> ValidateResponse:
     all_terms = pd.concat([df["from"], df["to"]]).map(fingerprint_term)
     term_freq = all_terms.value_counts().reset_index()
@@ -28,12 +29,14 @@ def _build_response(
             to_term=fingerprint_term(str(row["to"])),
             weight=float(row["weight"]),
             effect=int(row["effect"]),
+            directed=directed,
         )
         for _, row in df.iterrows()
     ]
 
     n_positive = sum(1 for e in edges if e.effect == 1)
     n_negative = sum(1 for e in edges if e.effect == -1)
+    n_unclassified = sum(1 for e in edges if e.effect == 0)
 
     return ValidateResponse(
         status=status,
@@ -46,6 +49,8 @@ def _build_response(
         n_edges=len(edges),
         n_positive=n_positive,
         n_negative=n_negative,
+        n_unclassified=n_unclassified,
+        directed=directed,
     )
 
 
@@ -80,4 +85,6 @@ async def validate_file(
     if result["status"] == "SCHEMA_MISMATCH":
         raise HTTPException(status_code=422, detail=result["message"])
 
-    return _build_response(result["df"], label, cid, result["status"], result["message"])
+    return _build_response(
+        result["df"], label, cid, result["status"], result["message"], result.get("directed", False)
+    )

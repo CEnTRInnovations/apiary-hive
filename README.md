@@ -64,10 +64,15 @@ consolidated vocabulary) → **Settings** (session-level config).
 See `bee-file-spec.json` for the full JSON Schema. Short version: `{ version, contributor: {
 label, id }, edges: [{ from, to, weight?, effect? }] }`. `contributor` is optional per-file but
 required in practice for bulk upload, since that's the only source of contributor identity when
-many files are ingested at once with no per-file form fields. `weight` defaults to `1`, `effect`
-(`1`/`-1`, or `+`/`-` string variants) defaults to `1` (positive) for anything unrecognized.
-Parsing lives in `backend/hive/ingest.py:parse_bee_file`, mirrored in
-`frontend/src/lib/bee.ts:parseBeeFile`.
+many files are ingested at once with no per-file form fields. `weight` defaults to `1`. `effect`
+(`1`/`-1`, or `+`/`-` string variants) is the edge's polarity; anything else, including a
+missing value, is stored as `0` (**unclassified**) and is not counted as support. The optional
+`dimensions` block is honored: `polarity: false` makes every edge unclassified, and
+`direction: false` (or, when undeclared, no pair appearing in both orders) marks the map
+undirected, so each pair is stored in a fixed sorted order and lines up across groups. Apiary
+CSV exports are accepted too: a `polarity` column is read as `effect`, and a `direction` column
+flags a directed map.
+Parsing lives in `backend/hive/ingest.py:parse_bee_file`.
 
 ## Tech stack
 

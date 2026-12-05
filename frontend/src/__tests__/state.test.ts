@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useAppState } from '../lib/state'
-import type { Bundle } from '../lib/types'
+import type { Bundle, ParsedUpload } from '../lib/types'
 
 describe('useAppState', () => {
   it('initializes ownerToken as null', () => {
@@ -119,6 +119,26 @@ describe('useAppState', () => {
     expect(canonicalTerms).toEqual(expect.arrayContaining([{ term: 'belonging', frequency: 3 }, { term: 'trust', frequency: 1 }]))
     expect(canonicalTerms.map((t) => t.term)).not.toContain('housing')
     expect(recodedEdges.map((e) => [e.from_term, e.to_term])).toEqual([['belonging', 'trust']])
+  })
+
+  it('FINALIZE keeps undirected pairs in sorted order after a rename flips them', () => {
+    const { result } = renderHook(() => useAppState())
+    const d = result.current[1]
+    const data: ParsedUpload = upload([['care', 1], ['trust', 1], ['power', 1]])
+    data.edges = [
+      // undirected, sorted on ingest: care < trust
+      { from_term: 'care', to_term: 'trust', weight: 1, effect: -1, composite_id: '', directed: false },
+      // directed: influencer order must survive the rename untouched
+      { from_term: 'care', to_term: 'power', weight: 1, effect: 1, composite_id: '', directed: true },
+    ]
+    act(() => d({ type: 'ADD_CONTRIBUTORS_BULK', entries: [{ label: 'G1', data }] }))
+    act(() => d({ type: 'SET_BUNDLES', bundles: [mkBundle('b_001', ['care'], { label: 'wellbeing' }), mkBundle('b_002', ['trust']), mkBundle('b_003', ['power'])] }))
+    act(() => d({ type: 'FINALIZE' }))
+    const { recodedEdges } = result.current[0]
+    expect(recodedEdges.map((e) => [e.from_term, e.to_term, e.effect])).toEqual([
+      ['trust', 'wellbeing', -1],
+      ['wellbeing', 'power', 1],
+    ])
   })
 
   it('ADD_WORKSHOP_TERM records the term under Workshop, adds an unbundled row, and ignores duplicates', () => {
